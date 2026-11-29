@@ -19,6 +19,21 @@ function canRestock(hold: AdminHoldRecord) {
   return hold.state === 'confirmed' || (hold.state === 'review' && hold.reviewExpiredAt !== null)
 }
 
+function HolderCell({ hold }: { hold: AdminHoldRecord }) {
+  const name = hold.holderName || hold.accountName
+  if (!name && !hold.accountEmail) return <span className="text-muted-foreground">Unknown</span>
+  return (
+    <div className="flex flex-col">
+      {name && <span className="font-medium">{name}</span>}
+      {hold.accountEmail && (
+        <a href={`mailto:${hold.accountEmail}`} className="break-all text-xs text-muted-foreground hover:underline">
+          {hold.accountEmail}
+        </a>
+      )}
+    </div>
+  )
+}
+
 export function HoldsPanel({ holds, onChanged }: { holds: AdminHoldRecord[]; onChanged: () => void }) {
   const [pending, startTransition] = useTransition()
 
@@ -49,6 +64,7 @@ export function HoldsPanel({ holds, onChanged }: { holds: AdminHoldRecord[]; onC
             <thead className="text-xs text-muted-foreground">
               <tr>
                 <th className="py-2 pr-3 font-medium">Order</th>
+                <th className="py-2 pr-3 font-medium">Holder</th>
                 <th className="py-2 pr-3 font-medium">Section</th>
                 <th className="py-2 pr-3 font-medium">Qty</th>
                 <th className="py-2 pr-3 font-medium">Total</th>
@@ -61,7 +77,9 @@ export function HoldsPanel({ holds, onChanged }: { holds: AdminHoldRecord[]; onC
                 <tr key={hold.id} className="border-t">
                   <td className="py-2 pr-3">
                     <div className="font-medium">{hold.orderReference ?? `Hold #${hold.id}`}</div>
-                    {hold.holderName && <div className="text-xs text-muted-foreground">{hold.holderName}</div>}
+                  </td>
+                  <td className="py-2 pr-3">
+                    <HolderCell hold={hold} />
                   </td>
                   <td className="py-2 pr-3">
                     {sectionName(hold.sectionCode)}

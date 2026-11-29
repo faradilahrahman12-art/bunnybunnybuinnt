@@ -618,6 +618,8 @@ export type AdminHoldRecord = {
   orderReference: string | null
   orderStatus: string | null
   holderName: string | null
+  accountName: string | null
+  accountEmail: string | null
   restockNote: string | null
 }
 
@@ -644,15 +646,19 @@ export async function listHolds(pool: Pool, filter: { eventId?: number } = {}): 
     reference: string | null
     order_status: string | null
     holder_name: string | null
+    account_name: string | null
+    account_email: string | null
     restock_note: string | null
   }>(
     `SELECT h.id, h.state, h.quantity, h.unit_price, h.expires_at, h.created_at, h.review_expired_at, h.restock_note,
             l.event_id, e.title AS event_title, l.section_code, l.row_label,
-            o.reference, o.status AS order_status, o.holder_name
+            o.reference, o.status AS order_status, o.holder_name,
+            u.name AS account_name, COALESCE(u.email, o.account_email) AS account_email
      FROM seat_holds h
      JOIN seat_listings l ON l.id = h.listing_id
      JOIN events e ON e.id = l.event_id
      LEFT JOIN orders o ON o.id = h.order_id
+     LEFT JOIN public."user" u ON u.id = h.user_id
      WHERE ${where}
      ORDER BY (h.state = 'review_expired') DESC, h.created_at DESC
      LIMIT 300`,
@@ -674,6 +680,8 @@ export async function listHolds(pool: Pool, filter: { eventId?: number } = {}): 
     orderReference: r.reference,
     orderStatus: r.order_status,
     holderName: r.holder_name,
+    accountName: r.account_name,
+    accountEmail: r.account_email,
     restockNote: r.restock_note,
   }))
 }
