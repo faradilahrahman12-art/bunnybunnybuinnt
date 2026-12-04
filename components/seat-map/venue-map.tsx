@@ -48,7 +48,9 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
     const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next.scale))
     const minX = width - width * scale
     const minY = height - height * scale
-    return { scale, x: Math.min(0, Math.max(minX, next.x)), y: Math.min(0, Math.max(minY, next.y)) }
+    return { scale, x: Math.min(0, Math.max(minX, next.x)), y: Math.min(0, Math.max(minY, next.y)  )
+}
+
   }
 
   function zoomAt(factor: number, focus: { x: number; y: number }) {
@@ -215,7 +217,8 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
                       selectSection(section)
-                    }
+}
+
                   }}
                   onPointerEnter={(event) => isAvailable && showHover(event, section.code)}
                   onPointerMove={(event) => isAvailable && showHover(event, section.code)}
@@ -306,11 +309,6 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
         </MapButton>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t bg-card/60 px-3 py-2 text-xs">
-        <LegendSwatch className="bg-primary/55" label="Available" />
-        <LegendSwatch className="bg-[oklch(0.66_0.22_350)]" label="Selected" />
-        <LegendSwatch className="bg-foreground/10" label="Sold out" />
-      </div>
     </div>
   )
 }
@@ -337,14 +335,5 @@ function MapButton({
     >
       {children}
     </button>
-  )
-}
-
-function LegendSwatch({ className, label }: { className: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={cn('size-3 rounded-sm', className)} aria-hidden="true" />
-      {label}
-    </span>
   )
 }
