@@ -198,9 +198,10 @@ export function SeatMapExplorer({
     >
       <div
         className={cn(
-          'relative overflow-hidden rounded-2xl',
-          stacked ? 'h-[56vh] min-h-[360px] max-h-[600px]' : 'h-[58vh] min-h-[340px] lg:h-full',
+          'relative w-full overflow-hidden rounded-2xl aspect-(--map-ratio) min-h-64 max-h-[68dvh]',
+          !stacked && 'lg:h-full lg:max-h-none lg:aspect-auto',
         )}
+        style={{ '--map-ratio': `${map.viewBox.width} / ${map.viewBox.height}` } as React.CSSProperties}
       >
         <VenueMap
           map={map}

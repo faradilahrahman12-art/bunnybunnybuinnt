@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatMoney, sectionName, type MapSection, type VenueMap as VenueMapData } from './types'
@@ -29,6 +29,8 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
   const [hover, setHover] = useState<{ code: string; x: number; y: number } | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ moved: boolean; pinchDistance: number | null }>({ moved: false, pinchDistance: null })
+  const [gesturing, setGesturing] = useState(false)
+  const wheelHandler = useRef<(event: WheelEvent) => void>(() => {})
 
   const { width, height } = map.viewBox
 
@@ -67,14 +69,30 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
     return Math.max(width / rect.width, height / rect.height)
   }
 
-  function handleWheel(event: React.WheelEvent) {
-    if (!event.ctrlKey && !event.metaKey && view.scale === 1 && event.deltaY > 0) return
-    zoomAt(event.deltaY < 0 ? 1.15 : 1 / 1.15, toSvgPoint(event.clientX, event.clientY))
+  // Plain wheel/trackpad scrolling always scrolls the page; only pinch (ctrlKey) or Cmd/Ctrl+wheel zooms the map.
+  wheelHandler.current = (event: WheelEvent) => {
+    if (!event.ctrlKey && !event.metaKey) return
+    event.preventDefault()
+    zoomAt(Math.exp(-event.deltaY * 0.01), toSvgPoint(event.clientX, event.clientY))
+  }
+
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const listener = (event: WheelEvent) => wheelHandler.current(event)
+    svg.addEventListener('wheel', listener, { passive: false })
+    return () => svg.removeEventListener('wheel', listener)
+  }, [])
+
+  function handleDoubleClick(event: React.MouseEvent) {
+    if (view.scale > 1) setView(INITIAL_VIEW)
+    else zoomAt(2, toSvgPoint(event.clientX, event.clientY))
   }
 
   function handlePointerDown(event: React.PointerEvent) {
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     gesture.current.moved = false
+    setGesturing(true)
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()]
       gesture.current.pinchDistance = Math.hypot(a.x - b.x, a.y - b.y)
@@ -111,6 +129,7 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
   function handlePointerUp(event: React.PointerEvent) {
     pointers.current.delete(event.pointerId)
     if (pointers.current.size < 2) gesture.current.pinchDistance = null
+    if (pointers.current.size === 0) setGesturing(false)
   }
 
   function selectSection(section: MapSection) {
@@ -130,21 +149,28 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
   const pinSections = map.sections.filter((section) => summaries.has(section.code))
 
   return (
-    <div ref={containerRef} className="relative h-full w-full overflow-hidden rounded-2xl bg-muted/60">
+    <div ref={containerRef} className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-muted/60">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
-        className="h-full w-full touch-none select-none"
+        className={cn('min-h-0 w-full flex-1 select-none', view.scale === 1 ? 'touch-pan-y' : 'touch-none')}
         role="group"
         aria-label={`${map.name} seat map. Use Tab to move between available sections and Enter to select.`}
-        onWheel={handleWheel}
+        onDoubleClick={handleDoubleClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={() => setHover(null)}
       >
-        <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
+        <g
+          style={{
+            transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+            transformOrigin: '0 0',
+            transition: gesturing ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+            willChange: 'transform',
+          }}
+        >
           {map.backgroundImage && (
             <image
               href={map.backgroundImage}
@@ -280,10 +306,10 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
         </MapButton>
       </div>
 
-      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-xl border bg-card/90 px-3 py-2 text-xs backdrop-blur">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t bg-card/60 px-3 py-2 text-xs">
         <LegendSwatch className="bg-primary/55" label="Available" />
         <LegendSwatch className="bg-[oklch(0.66_0.22_350)]" label="Selected" />
-        <LegendSwatch className="bg-foreground/10" label="Sold out / unavailable" />
+        <LegendSwatch className="bg-foreground/10" label="Sold out" />
       </div>
     </div>
   )
