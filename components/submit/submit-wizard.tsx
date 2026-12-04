@@ -500,9 +500,7 @@ export function SubmitWizard({
             <span className="text-primary">Bunny</span>
             <span className="text-foreground">Ticket</span>
           </p>
-          <p className="text-right text-sm font-medium text-muted-foreground">
-            {step + 1}/{STEPS.length}
-          </p>
+          <span aria-hidden="true" />
         </div>
 
         {(isEditing || draftRestored) && (
@@ -516,40 +514,7 @@ export function SubmitWizard({
           </div>
         )}
 
-        {/* Stepper */}
-        <ol className="mt-3 flex items-center" aria-label="Order progress">
-          {STEPS.map((label, i) => {
-            const state = i < step ? 'done' : i === step ? 'active' : 'todo'
-            return (
-              <li key={label} className="flex flex-1 items-center last:flex-none">
-                <span
-                  aria-current={state === 'active' ? 'step' : undefined}
-                  aria-label={`Step ${i + 1}: ${label}${state === 'done' ? ' (completed)' : ''}`}
-                  className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold transition ${
-                    state === 'active'
-                      ? 'bg-primary text-primary-foreground ring-4 ring-primary/20'
-                      : state === 'done'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground'
-                  }`}
-                >
-                  {state === 'done' ? <Check className="size-4" strokeWidth={2.5} /> : i + 1}
-                </span>
-                {i < STEPS.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className={`mx-1.5 h-0.5 flex-1 rounded-full ${i < step ? 'bg-primary' : 'bg-border'}`}
-                  />
-                )}
-              </li>
-            )
-          })}
-        </ol>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          <span className="font-semibold text-primary">{STEPS[step]}</span>
-          {' — Step '}
-          {step + 1} of {STEPS.length}
-        </p>
+        <h1 className="sr-only">{STEPS[step]}</h1>
       </header>
 
       {/* Step content */}
