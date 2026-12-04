@@ -180,28 +180,30 @@ function SingleDeliveryCard({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`group relative flex w-full max-w-[17rem] flex-col items-start gap-2 rounded-3xl border-2 px-5 py-4 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 active:scale-[0.98] sm:max-w-xs sm:px-6 sm:py-5 ${
-        selected
-          ? 'border-primary bg-primary/10 shadow-[0_0_0_4px_color-mix(in_oklch,var(--primary)_15%,transparent)]'
-          : 'border-primary/30 bg-primary/5 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-primary/10 hover:shadow-md'
-      }`}
-    >
-      <span
-        className={`absolute right-3.5 top-3.5 grid size-5 place-items-center rounded-full transition ${
-          selected ? 'bg-primary text-primary-foreground' : 'border border-primary/30 bg-background'
-        }`}
-        aria-hidden="true"
-      >
-        {selected && <Check className="size-3" />}
-      </span>
-      <span className="text-2xl leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
-        {option.icon}
-      </span>
-      <span className="flex flex-col gap-0.5 pr-6">
-        <span className="text-base font-semibold tracking-tight text-foreground">{option.title}</span>
-        <span className="text-pretty text-sm leading-snug text-muted-foreground">{option.description}</span>
-      </span>
-    </button>
+  className={`group flex w-full max-w-none flex-col gap-2 rounded-3xl border-2 px-5 py-4 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 active:scale-[0.99] sm:px-6 sm:py-5 ${
+  selected
+  ? 'border-primary bg-primary/10 shadow-[0_0_0_4px_color-mix(in_oklch,var(--primary)_15%,transparent)]'
+  : 'border-primary/30 bg-primary/5 hover:border-primary/60 hover:bg-primary/10 hover:shadow-md'
+  }`}
+  >
+  <span className="flex w-full items-center justify-between gap-3">
+  <span className="flex min-w-0 items-center gap-2">
+  <span className="shrink-0 text-2xl leading-none transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
+  {option.icon}
+  </span>
+  <span className="text-pretty text-base font-semibold tracking-tight text-foreground">{option.title}</span>
+  </span>
+  <span
+  className={`grid size-5 shrink-0 place-items-center rounded-full transition ${
+  selected ? 'bg-primary text-primary-foreground' : 'border border-primary/30 bg-background'
+  }`}
+  aria-hidden="true"
+  >
+  {selected && <Check className="size-3" />}
+  </span>
+  </span>
+  <span className="w-full text-pretty text-sm leading-snug text-muted-foreground">{option.description}</span>
+  </button>
   )
 }
 
@@ -366,11 +368,27 @@ export function StepTerms({ event, form, update, content }: StepProps) {
         {isFlexible ? (
           <FlexibleDeliveryCard />
         ) : singleOption ? (
-          <SingleDeliveryCard
-            option={singleOption}
-            selected={form.deliveryOption === singleOption.value}
-            onSelect={() => update({ deliveryOption: singleOption.value })}
-          />
+          <div className="grid w-full grid-cols-1 gap-3">
+            <SingleDeliveryCard
+              option={singleOption}
+              selected={form.deliveryOption === singleOption.value}
+              onSelect={() => update({ deliveryOption: singleOption.value })}
+            />
+            {form.deliveryOption === 'ticketmaster_transfer' && (
+              <div
+                role="note"
+                className="flex w-full items-start gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10"
+              >
+                <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">Important Reminder</p>
+                  <p className="text-pretty text-sm leading-relaxed text-amber-700 dark:text-amber-300">
+                    Your contact email must match the email address registered to your Ticketmaster account.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         ) : (
         <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-col sm:items-start sm:gap-4">
           {DELIVERY_OPTIONS.map((opt) => {
