@@ -200,6 +200,7 @@ export function SeatMapExplorer({
         className={cn(
           'relative w-full overflow-hidden rounded-2xl aspect-(--map-ratio) min-h-64 max-h-[68dvh]',
           !stacked && 'lg:h-full lg:max-h-none lg:aspect-auto',
+          stacked && '-mx-4 w-auto rounded-none sm:mx-0 sm:rounded-2xl',
         )}
         style={{ '--map-ratio': `${map.viewBox.width} / ${map.viewBox.height}` } as React.CSSProperties}
       >

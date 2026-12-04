@@ -149,7 +149,7 @@ export function VenueMap({ map, summaries, soldOutCodes, selectedCode, onSelect 
   const pinSections = map.sections.filter((section) => summaries.has(section.code))
 
   return (
-    <div ref={containerRef} className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-muted/60">
+    <div ref={containerRef} className="relative flex h-full w-full flex-col overflow-hidden bg-muted/60">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}

@@ -19,6 +19,7 @@ import { releaseSeatHoldAction, reserveSeatsAction, submitSeatOrderAction } from
 import type { HoldSummary } from '@/lib/seat-map/inventory'
 import { sectionName, type Listing } from '@/components/seat-map/types'
 import { StepSeatMap, type WizardSeatMap } from './step-seat-map'
+import { cn } from '@/lib/utils'
 import { HoldIntroDialog, StepTicketSummary } from './step-ticket-summary'
 
 const SUMMARY_STEP = 2
@@ -133,6 +134,7 @@ export function SubmitWizard({
   const holdMsLeft = useHoldExpired(seatHold?.expiresAt)
   const holdExpired = seatHold !== null && holdMsLeft <= 0
   const [step, setStep] = useState(0)
+  const hideHeader = step === 1 && !seatHold && usesSeatMap
   const [editableUntil, setEditableUntil] = useState<string | null>(editingOrder?.editableUntil ?? null)
   const [form, setForm] = useState<SubmitFormState>(() => {
     if (editingOrder) return formFromOrder(editingOrder)
@@ -482,9 +484,12 @@ export function SubmitWizard({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
+    <div className={cn('mx-auto flex w-full max-w-2xl flex-1 flex-col', hideHeader && 'pt-4')}>
       {/* Header */}
-      <header className="sticky top-0 z-30 -mx-4 mb-6 border-b border-border bg-background/95 px-4 pb-3 pt-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      {hideHeader && <h1 className="sr-only">{STEPS[step]}</h1>}
+      <header
+        data-hidden={hideHeader}
+        className="sticky top-0 z-30 -mx-4 mb-6 border-b data-[hidden=true]:hidden border-border bg-background/95 px-4 pb-3 pt-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center">
           <button
             type="button"
