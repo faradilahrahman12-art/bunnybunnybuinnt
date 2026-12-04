@@ -10,9 +10,10 @@ type Props = {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  closeLabel?: string
 }
 
-export function ListingsSheet({ open, title, subtitle, onClose, children, footer }: Props) {
+export function ListingsSheet({ open, title, subtitle, onClose, children, footer, closeLabel = 'Close listings' }: Props) {
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
 

@@ -1,16 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BadgeCheck, ChevronDown, ChevronLeft, Ticket } from 'lucide-react'
+import { BadgeCheck, ChevronLeft, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { FiltersSheet, type PriceRange } from './filters-sheet'
 import { ListingCard } from './listing-card'
 import { ListingsSheet } from './listings-sheet'
 import { QuantityPicker } from './quantity-picker'
@@ -37,7 +31,7 @@ type Props = {
   stacked?: boolean
 }
 
-const DEFAULT_QUANTITY = 2
+const DEFAULT_QUANTITY = 1
 const MOBILE_QUERY = '(max-width: 1023px)'
 
 function subscribeToMobile(onChange: () => void) {
@@ -68,7 +62,11 @@ export function SeatMapExplorer({
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [priceFilter, setPriceFilter] = useState<PriceRange | null>(null)
   const isMobile = useIsMobile()
+  const closeFilters = useCallback(() => setFiltersOpen(false), [])
+  const closePicker = useCallback(() => setPickerOpen(false), [])
   const closeSheet = useCallback(() => setSheetOpen(false), [])
 
   const effectiveQuantity = quantity ?? DEFAULT_QUANTITY
@@ -102,14 +100,34 @@ export function SeatMapExplorer({
 
   const activeSection = selectedSection && summaries.has(selectedSection) ? selectedSection : null
 
+  const priceBounds = useMemo<PriceRange>(() => {
+    if (eligible.length === 0) return [0, 0]
+    const prices = eligible.map((l) => l.price)
+    return [Math.min(...prices), Math.max(...prices)]
+  }, [eligible])
+
+  const priceRange: PriceRange = priceFilter
+    ? [
+        Math.min(Math.max(priceFilter[0], priceBounds[0]), priceBounds[1]),
+        Math.max(Math.min(priceFilter[1], priceBounds[1]), priceBounds[0]),
+      ]
+    : priceBounds
+
+  const priceMatched = useMemo(
+    () => eligible.filter((l) => l.price >= priceRange[0] && l.price <= priceRange[1]),
+    [eligible, priceRange[0], priceRange[1]], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
   const visible = useMemo(() => {
-    const filtered = activeSection ? eligible.filter((l) => l.sectionCode === activeSection) : eligible
+    const filtered = activeSection ? priceMatched.filter((l) => l.sectionCode === activeSection) : priceMatched
     return [...filtered].sort((a, b) => {
       if (sort === 'price-desc') return b.price - a.price
       if (sort === 'section') return a.sectionCode.localeCompare(b.sectionCode, undefined, { numeric: true })
       return a.price - b.price
     })
-  }, [eligible, activeSection, sort])
+  }, [priceMatched, activeSection, sort])
+
+  const currency = listings[0]?.currency ?? 'PHP'
 
   const selectedListing = quantity ? (eligible.find((listing) => listing.id === selectedListingId) ?? null) : null
 
@@ -192,24 +210,34 @@ export function SeatMapExplorer({
           onSelect={chooseSection}
         />
 
-        {quantity && !pickerOpen && (
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm font-semibold shadow-sm transition hover:border-primary/50"
-            aria-label={`${ticketsLabel} selected. Change number of tickets`}
-          >
-            <Ticket className="size-4 text-primary" aria-hidden="true" />
-            {ticketsLabel}
-            <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
-          </button>
-        )}
+        {!quantity && <div className="pointer-events-none absolute inset-0 bg-background/50" aria-hidden="true" />}
+      </div>
 
-        {pickerOpen && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
-            <QuantityPicker initial={effectiveQuantity} onConfirm={confirmQuantity} />
-          </div>
-        )}
+      {pickerOpen && (
+        <QuantityPicker
+          initial={effectiveQuantity}
+          onConfirm={confirmQuantity}
+          onClose={quantity ? closePicker : undefined}
+        />
+      )}
+
+      <div className={cn('flex items-center justify-end gap-2', !quantity && 'pointer-events-none opacity-50')}>
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          aria-label="Open filters"
+          className="grid size-9 place-items-center rounded-lg border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20"
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          aria-label={`${ticketsLabel} selected. Change number of tickets`}
+          className="h-9 rounded-lg border border-primary/40 bg-primary/10 px-3 text-sm font-semibold text-primary transition hover:bg-primary/20"
+        >
+          {ticketsLabel}
+        </button>
       </div>
 
       <aside
@@ -234,16 +262,9 @@ export function SeatMapExplorer({
           ) : (
             <p className="px-1 text-sm font-bold">All sections</p>
           )}
-          <Select value={sort} onValueChange={(value) => setSort(value as SortOrder)}>
-            <SelectTrigger className="h-8 w-auto gap-1.5 text-xs" aria-label="Sort listings">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="price-asc">Price: low to high</SelectItem>
-              <SelectItem value="price-desc">Price: high to low</SelectItem>
-              <SelectItem value="section">Section</SelectItem>
-            </SelectContent>
-          </Select>
+          <span className="text-xs text-muted-foreground" aria-live="polite">
+            {visible.length} {visible.length === 1 ? 'listing' : 'listings'}
+          </span>
         </div>
 
         <ul
@@ -316,6 +337,20 @@ export function SeatMapExplorer({
       >
         <ul className="flex flex-col gap-2">{listingItems}</ul>
       </ListingsSheet>
+
+      <FiltersSheet
+        open={filtersOpen && Boolean(quantity)}
+        onClose={closeFilters}
+        quantity={effectiveQuantity}
+        onQuantityChange={confirmQuantity}
+        priceBounds={priceBounds}
+        priceRange={priceRange}
+        onPriceRangeChange={setPriceFilter}
+        currency={currency}
+        sort={sort}
+        onSortChange={setSort}
+        resultCount={priceMatched.length}
+      />
     </div>
   )
 }
