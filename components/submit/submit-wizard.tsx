@@ -484,7 +484,7 @@ export function SubmitWizard({
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
       {/* Header */}
       <header className="sticky top-0 z-30 -mx-4 mb-6 border-b border-border bg-background/95 px-4 pb-3 pt-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center">
@@ -582,7 +582,7 @@ export function SubmitWizard({
       {step === 5 && <StepReview event={event} form={form} update={update} content={content} merchants={merchants} />}
 
       {/* Nav */}
-      <p className="mt-8 text-center text-sm text-muted-foreground">
+      <p className="mt-auto pt-8 text-center text-sm text-muted-foreground">
         Need help?{' '}
         <a
           href="https://wa.me/message/5OVVBQJKCQCOC1"

@@ -114,9 +114,9 @@ export default async function SubmitPage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       {!event && <SiteHeader />}
-      <main className={`flex-1 px-4 font-normal ${event ? 'pb-10' : 'py-10'}`}>
+      <main className={`flex flex-1 flex-col px-4 font-normal ${event ? '' : 'py-10'}`}>
         {event ? (
           <>
             {testEvent && (
@@ -153,7 +153,7 @@ export default async function SubmitPage({
           </div>
         )}
       </main>
-      <SiteFooter />
+      {!event && <SiteFooter />}
     </div>
   )
 }
