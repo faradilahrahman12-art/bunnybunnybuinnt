@@ -201,7 +201,7 @@ export function SeatMapExplorer({
           'relative overflow-hidden rounded-2xl',
           !stacked && 'w-full aspect-(--map-ratio) min-h-64 max-h-[68dvh] lg:h-full lg:max-h-none lg:aspect-auto',
           stacked &&
-            'self-center w-[min(412.19px,calc(100%+2rem))] aspect-[412.19/414.18] rounded-none sm:w-[min(412.19px,100%)] sm:rounded-2xl',
+            'self-center w-[min(412.19px,calc(100%+2rem))] aspect-[412.19/414.18] rounded-none sm:w-[min(100%,max(412.19px,calc(100dvh-12rem)))] sm:rounded-2xl',
         )}
         style={{ '--map-ratio': `${map.viewBox.width} / ${map.viewBox.height}` } as React.CSSProperties}
       >

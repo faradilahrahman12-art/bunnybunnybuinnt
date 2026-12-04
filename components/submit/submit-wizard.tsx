@@ -484,7 +484,7 @@ export function SubmitWizard({
   }
 
   return (
-    <div className={cn('mx-auto flex w-full max-w-2xl flex-1 flex-col', hideHeader && 'pt-4')}>
+    <div className={cn('mx-auto flex w-full max-w-2xl flex-1 flex-col', hideHeader && 'pt-4 lg:max-w-5xl')}>
       {/* Header */}
       {hideHeader && <h1 className="sr-only">{STEPS[step]}</h1>}
       <header
