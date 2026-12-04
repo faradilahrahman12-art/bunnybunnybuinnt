@@ -119,9 +119,7 @@ export function SubmitWizard({
   const isEditing = editingOrder !== null
   const [seatHold, setSeatHold] = useState<HoldSummary | null>(initialSeatHold)
   const usesSeatMap = seatMap !== null && !isEditing
-  const [mapDate, setMapDate] = useState<string | null>(() =>
-    event.schedule.length === 1 ? event.schedule[0].label : null,
-  )
+  const [mapDate, setMapDate] = useState<string | null>(null)
   const [reserving, setReserving] = useState(false)
   const [reserveError, setReserveError] = useState<string | null>(null)
   const [mapSelection, setMapSelection] = useState<{ listing: Listing; quantity: number } | null>(null)
