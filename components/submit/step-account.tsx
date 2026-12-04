@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { AlertTriangle, Info, Lock, Plus, User, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { isFlexibleDeliveryEligible, isNolKorea } from './types'
+import { isFlexibleDeliveryEligible, isNolKorea, isTicketmasterTransferEvent } from './types'
 import type { StepProps } from './types'
 
 export function StepAccount({ event, form, update, content }: StepProps) {
@@ -15,6 +15,7 @@ export function StepAccount({ event, form, update, content }: StepProps) {
   if (isResale) {
     const showFlexibleNotice = isFlexibleDeliveryEligible(event)
     const showChangeNotice = form.deliveryOption === 'change_details'
+    const showTransferNotice = isTicketmasterTransferEvent(event)
     return (
       <div className="flex flex-col gap-5">
         <div className="text-left">
@@ -69,7 +70,17 @@ export function StepAccount({ event, form, update, content }: StepProps) {
           </div>
         </div>
 
-        {showFlexibleNotice ? (
+        {showTransferNotice ? (
+          <div
+            role="note"
+            className="flex items-start gap-2.5 rounded-xl border border-amber-300/70 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10 sm:gap-3 sm:p-4"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+            <p className="min-w-0 text-pretty text-xs leading-relaxed text-amber-800 dark:text-amber-200 sm:text-sm">
+              <span className="font-bold">Important Reminder:</span> Please ensure that the contact email address provided in your order is the same email address registered to your Ticketmaster account to avoid any issues with your ticket transfer.
+            </p>
+          </div>
+        ) : showFlexibleNotice ? (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-300/70 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10 sm:gap-3 sm:p-4">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
             <div className="min-w-0 text-pretty text-xs leading-relaxed text-amber-800 dark:text-amber-200 sm:text-sm">

@@ -1,5 +1,5 @@
 import type { EventWithSchedule, QrphMerchant } from '@/lib/db/schema'
-import { usesFlexibleDelivery } from '@/lib/delivery'
+import { usesFlexibleDelivery, usesTicketmasterTransfer } from '@/lib/delivery'
 import type { SubmitContent } from '@/lib/submit-content'
 
 // Payment methods are admin-editable, so this is an open string.
@@ -8,7 +8,18 @@ export type PaymentMethod = string
 // Per-date choice: priority tier, optional backup tier, and the quantity for that date
 export type DateSelection = { priority: string; backup?: string; quantity: number }
 
-export type DeliveryOption = 'enter_together' | 'change_details' | 'electronic_ticket' | 'etix_transfer' | 'flexible' | ''
+export type DeliveryOption =
+  | 'enter_together'
+  | 'change_details'
+  | 'electronic_ticket'
+  | 'etix_transfer'
+  | 'ticketmaster_transfer'
+  | 'flexible'
+  | ''
+
+export function isTicketmasterTransferEvent(event: Pick<EventWithSchedule, 'type' | 'country' | 'platform'>): boolean {
+  return usesTicketmasterTransfer(event)
+}
 
 export type ActualDeliveryMethod =
   | 'change_account_details'

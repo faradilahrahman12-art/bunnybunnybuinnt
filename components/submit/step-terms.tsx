@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpenCheck, Check, Info, ShieldAlert, Sparkles, Star, Ticket, UserRound, UsersRound, Watch, X } from 'lucide-react'
 import { Label } from '@/components/ui/label'
-import { isFlexibleDeliveryEligible, isNolKorea, type DeliveryOption, type ServiceTier, type StepProps } from './types'
+import { isFlexibleDeliveryEligible, isNolKorea, isTicketmasterTransferEvent, type DeliveryOption, type ServiceTier, type StepProps } from './types'
 
 const DELIVERY_OPTIONS: {
   value: Exclude<DeliveryOption, ''>
@@ -210,7 +210,7 @@ export function StepTerms({ event, form, update, content }: StepProps) {
   const isResale = event.type !== 'help_to_buy'
   const isFlexible = isFlexibleDeliveryEligible(event)
   const isTicketnet = event.platform?.trim().toLowerCase().includes('ticketnet') ?? false
-  const isTicketmasterSg = event.platform?.trim().toLowerCase() === 'ticketmaster sg'
+  const isTicketmasterTransfer = isTicketmasterTransferEvent(event)
   const nolKorea = isNolKorea(event)
   const [progress, setProgress] = useState(0)
 
@@ -346,12 +346,13 @@ export function StepTerms({ event, form, update, content }: StepProps) {
           title: 'Ticket Transfer via Etix',
           description: 'Your ticket will be transferred to your Etix account.',
         }
-      : isTicketmasterSg
+      : isTicketmasterTransfer
       ? {
-          value: 'electronic_ticket',
+          value: 'ticketmaster_transfer',
           icon: '🎫',
-          title: 'Electronic Ticket',
-          description: 'Your ticket and pdf will be sent to you through email'
+          title: 'Ticket Transfer via Ticketmaster',
+          description:
+            'Your tickets will be transferred to the email address associated with your Ticketmaster account. You will receive a unique transfer code, which you can enter under Receive Transfer in your Ticketmaster account to claim and access your tickets.',
         }
       : null
 

@@ -13,6 +13,10 @@ const DELIVERY_HIGHLIGHTS: Record<Exclude<DeliveryOption, ''>, { title: string; 
   change_details: { title: 'Account changed to your name', note: 'Account details updated to your name (1–7 days)' },
   electronic_ticket: { title: 'Electronic ticket', note: 'Your ticket and PDF will be sent to you by email' },
   etix_transfer: { title: 'Ticket transfer via Etix', note: 'Your ticket will be transferred to your Etix account' },
+  ticketmaster_transfer: {
+    title: 'Ticket transfer via Ticketmaster',
+    note: 'Claim your tickets with a transfer code under Receive Transfer',
+  },
   flexible: { title: 'Flexible delivery', note: 'Flexible delivery method' },
 }
 

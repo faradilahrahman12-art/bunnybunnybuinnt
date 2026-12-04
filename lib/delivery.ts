@@ -16,8 +16,11 @@ export const LEGACY_DELIVERY_OPTIONS = [
   'change_details',
   'electronic_ticket',
   'etix_transfer',
+  'ticketmaster_transfer',
   'flexible',
 ] as const
+
+export const TICKETMASTER_TRANSFER = 'ticketmaster_transfer'
 
 export const DELIVERY_METHOD_LABELS: Record<string, string> = {
   flexible: 'Flexible',
@@ -28,6 +31,7 @@ export const DELIVERY_METHOD_LABELS: Record<string, string> = {
   eticket_transfer: 'E-Ticket Transfer',
   electronic_ticket: 'Electronic Ticket',
   etix_transfer: 'Ticket Transfer via Etix',
+  ticketmaster_transfer: 'Ticket Transfer via Ticketmaster',
 }
 
 function normalizePlatform(platform: string | null | undefined) {
@@ -40,7 +44,15 @@ export function isTicketmasterPlatform(platform: string | null | undefined) {
   return normalizePlatform(platform).startsWith('ticketmaster')
 }
 
+// Ticketmaster SG and any Singapore resale event deliver through Ticketmaster's Receive Transfer flow.
+export function usesTicketmasterTransfer(event: { type?: string | null; country?: string | null; platform?: string | null }) {
+  if (event.type === 'help_to_buy') return false
+  const country = (event.country ?? '').toLowerCase()
+  return normalizePlatform(event.platform) === 'ticketmastersg' || country.includes('singapore')
+}
+
 export function usesFlexibleDelivery(event: { type?: string | null; country?: string | null; platform?: string | null }) {
+  if (usesTicketmasterTransfer(event)) return false
   const country = (event.country ?? '').toLowerCase()
   const isFlexibleCountry = country.includes('korea') || country.includes('thailand')
   return event.type !== 'help_to_buy' && (isTicketmasterPlatform(event.platform) || isFlexibleCountry)
@@ -63,6 +75,9 @@ export function resolveOrderDelivery(
       priorityDeliveryMethod: PRIORITY_DELIVERY_METHOD,
       actualDeliveryMethod: null,
     }
+  }
+  if (event && usesTicketmasterTransfer(event)) {
+    return { deliveryMethod: TICKETMASTER_TRANSFER, priorityDeliveryMethod: null, actualDeliveryMethod: null }
   }
   const allowed = (LEGACY_DELIVERY_OPTIONS as readonly string[]).includes(requested ?? '')
   return {
