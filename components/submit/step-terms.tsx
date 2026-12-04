@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookOpenCheck, Check, Info, ShieldAlert, Sparkles, Star, Ticket, UserRound, UsersRound, Watch, X } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { isFlexibleDeliveryEligible, isNolKorea, isTicketmasterTransferEvent, type DeliveryOption, type ServiceTier, type StepProps } from './types'
@@ -207,16 +207,21 @@ function SingleDeliveryCard({
   )
 }
 
+// Remembers which events' popups were accepted, so going back to step 1 doesn't reopen it.
+const acceptedInfoKeys = new Set<string>()
+
 function ImportantInfoSheet({
-  option,
-  alreadyAccepted,
+  infoKey,
+  alreadyAccepted = false,
   onAccept,
+  children,
 }: {
-  option: SingleDeliveryOption
-  alreadyAccepted: boolean
-  onAccept: () => void
+  infoKey: string
+  alreadyAccepted?: boolean
+  onAccept?: () => void
+  children: ReactNode
 }) {
-  const [open, setOpen] = useState(!alreadyAccepted)
+  const [open, setOpen] = useState(() => !alreadyAccepted && !acceptedInfoKeys.has(infoKey))
   if (!open) return null
 
   return (
@@ -231,18 +236,14 @@ function ImportantInfoSheet({
           Important Information
         </h2>
         <div className="flex flex-col gap-3 overflow-y-auto overscroll-contain text-pretty text-sm leading-relaxed text-muted-foreground">
-          <p>{option.description}</p>
-          {option.value === 'ticketmaster_transfer' && (
-            <p className="font-medium text-foreground">
-              Your contact email must match the email address registered to your Ticketmaster account.
-            </p>
-          )}
+          {children}
         </div>
         <button
           type="button"
           autoFocus
           onClick={() => {
-            onAccept()
+            acceptedInfoKeys.add(infoKey)
+            onAccept?.()
             setOpen(false)
           }}
           className="w-full rounded-xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
@@ -288,6 +289,10 @@ export function StepTerms({ event, form, update, content }: StepProps) {
 
     return (
       <div className="flex flex-col gap-5">
+        <ImportantInfoSheet infoKey={`${event.id}:service`}>
+          <p>Choose a service option for this event, then read its terms to the end and agree to continue.</p>
+          <p className="font-medium text-foreground">Each service has its own terms and available sections.</p>
+        </ImportantInfoSheet>
         <div className="text-left">
           <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">⚙Choose Your Service</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -412,15 +417,41 @@ export function StepTerms({ event, form, update, content }: StepProps) {
           <p className="mt-1 text-sm text-muted-foreground">Choose how you&apos;d like to receive your tickets</p>
         </div>
 
+        {isFlexible && (
+          <ImportantInfoSheet infoKey={`${event.id}:delivery`}>
+            <p>
+              We will select the most suitable and reliable ticket delivery method for your event based on its ticketing system and entry requirements.
+            </p>
+            <p className="font-medium text-foreground">
+              Delivery details and instructions will be sent to your contact email before the event.
+            </p>
+          </ImportantInfoSheet>
+        )}
+        {!isFlexible && !singleOption && (
+          <ImportantInfoSheet infoKey={`${event.id}:delivery`}>
+            <p>
+              Your tickets are held in the original Ticketmaster account. You can enter the venue together with the account holder, or have the account details changed to your own name.
+            </p>
+            <p className="font-medium text-foreground">Choose the delivery option that suits you on the next screen.</p>
+          </ImportantInfoSheet>
+        )}
+
         {isFlexible ? (
           <FlexibleDeliveryCard />
         ) : singleOption ? (
           <div className="grid w-full grid-cols-1 gap-3">
             <ImportantInfoSheet
-              option={singleOption}
+              infoKey={`${event.id}:delivery`}
               alreadyAccepted={form.deliveryOption === singleOption.value}
               onAccept={() => update({ deliveryOption: singleOption.value })}
-            />
+            >
+              <p>{singleOption.description}</p>
+              {singleOption.value === 'ticketmaster_transfer' && (
+                <p className="font-medium text-foreground">
+                  Your contact email must match the email address registered to your Ticketmaster account.
+                </p>
+              )}
+            </ImportantInfoSheet>
             <SingleDeliveryCard
               option={singleOption}
               selected={form.deliveryOption === singleOption.value}
@@ -481,6 +512,10 @@ export function StepTerms({ event, form, update, content }: StepProps) {
 
   return (
     <div className="flex flex-col gap-5">
+      <ImportantInfoSheet infoKey={`${event.id}:terms`}>
+        <p className="font-medium text-foreground">{terms.finalWarningTitle}</p>
+        <p className="whitespace-pre-line">{terms.finalWarningBody}</p>
+      </ImportantInfoSheet>
       <div className="text-center">
         <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">{steps.terms.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{steps.terms.subtitle}</p>
