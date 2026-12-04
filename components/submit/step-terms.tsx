@@ -207,6 +207,53 @@ function SingleDeliveryCard({
   )
 }
 
+function ImportantInfoSheet({
+  option,
+  alreadyAccepted,
+  onAccept,
+}: {
+  option: SingleDeliveryOption
+  alreadyAccepted: boolean
+  onAccept: () => void
+}) {
+  const [open, setOpen] = useState(!alreadyAccepted)
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/70 backdrop-blur-[2px] sm:items-center sm:p-4" role="presentation">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="important-info-title"
+        className="flex max-h-[85dvh] w-full flex-col gap-4 rounded-t-3xl border border-b-0 border-border bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-2xl animate-in slide-in-from-bottom duration-300 sm:max-w-md sm:rounded-3xl sm:border-b sm:pb-6"
+      >
+        <h2 id="important-info-title" className="text-lg font-bold tracking-tight text-foreground">
+          Important Information
+        </h2>
+        <div className="flex flex-col gap-3 overflow-y-auto overscroll-contain text-pretty text-sm leading-relaxed text-muted-foreground">
+          <p>{option.description}</p>
+          {option.value === 'ticketmaster_transfer' && (
+            <p className="font-medium text-foreground">
+              Your contact email must match the email address registered to your Ticketmaster account.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          autoFocus
+          onClick={() => {
+            onAccept()
+            setOpen(false)
+          }}
+          className="w-full rounded-xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
+        >
+          Accept
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function StepTerms({ event, form, update, content }: StepProps) {
   const { steps, terms } = content
   const isResale = event.type !== 'help_to_buy'
@@ -369,6 +416,11 @@ export function StepTerms({ event, form, update, content }: StepProps) {
           <FlexibleDeliveryCard />
         ) : singleOption ? (
           <div className="grid w-full grid-cols-1 gap-3">
+            <ImportantInfoSheet
+              option={singleOption}
+              alreadyAccepted={form.deliveryOption === singleOption.value}
+              onAccept={() => update({ deliveryOption: singleOption.value })}
+            />
             <SingleDeliveryCard
               option={singleOption}
               selected={form.deliveryOption === singleOption.value}
