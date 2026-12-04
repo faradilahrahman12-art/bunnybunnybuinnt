@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { BadgeCheck, ChevronDown, ChevronLeft, Ticket } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { ListingCard } from './listing-card'
+import { ListingsSheet } from './listings-sheet'
 import { QuantityPicker } from './quantity-picker'
 import { VenueMap, type SectionSummary } from './venue-map'
 import {
@@ -37,6 +38,21 @@ type Props = {
 }
 
 const DEFAULT_QUANTITY = 2
+const MOBILE_QUERY = '(max-width: 1023px)'
+
+function subscribeToMobile(onChange: () => void) {
+  const query = window.matchMedia(MOBILE_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function useIsMobile() {
+  return useSyncExternalStore(
+    subscribeToMobile,
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false,
+  )
+}
 
 export function SeatMapExplorer({
   map,
@@ -51,6 +67,9 @@ export function SeatMapExplorer({
   const [sort, setSort] = useState<SortOrder>('price-asc')
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const isMobile = useIsMobile()
+  const closeSheet = useCallback(() => setSheetOpen(false), [])
 
   const effectiveQuantity = quantity ?? DEFAULT_QUANTITY
 
@@ -108,6 +127,7 @@ export function SeatMapExplorer({
   function chooseSection(code: string | null) {
     setSelectedSection(code)
     if (selectedListing && selectedListing.sectionCode !== code) setSelectedListingId(null)
+    if (code && isMobile) setSheetOpen(true)
   }
 
   function chooseListing(listing: Listing) {
@@ -117,6 +137,38 @@ export function SeatMapExplorer({
   }
 
   const ticketsLabel = `${effectiveQuantity} ${effectiveQuantity === 1 ? 'ticket' : 'tickets'}`
+
+  const listingItems =
+    visible.length === 0 ? (
+      <li className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        No seats together for {ticketsLabel}. Try fewer tickets.
+      </li>
+    ) : (
+      visible.map((listing) => (
+        <li key={listing.id}>
+          <ListingCard
+            listing={listing}
+            quantity={effectiveQuantity}
+            selected={listing.id === selectedListingId}
+            onSelect={() => chooseListing(listing)}
+          />
+        </li>
+      ))
+    )
+
+  const selectionSummary =
+    selectedListing && quantity ? (
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold">
+          {sectionName(selectedListing.sectionCode)}
+          {selectedListing.row ? ` · Row ${selectedListing.row}` : ''} · {quantity} ×{' '}
+          {formatMoney(selectedListing.price, selectedListing.currency)}
+        </p>
+        <p className="text-lg font-bold">
+          Total {formatMoney(orderTotal(selectedListing.price, quantity), selectedListing.currency)}
+        </p>
+      </div>
+    ) : null
 
   return (
     <div
@@ -201,22 +253,7 @@ export function SeatMapExplorer({
               : 'flex max-h-[60vh] flex-col gap-2 overflow-y-auto p-3 lg:max-h-none lg:flex-1'
           }
         >
-          {visible.length === 0 ? (
-            <li className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-              No seats together for {ticketsLabel}. Try fewer tickets.
-            </li>
-          ) : (
-            visible.map((listing) => (
-              <li key={listing.id}>
-                <ListingCard
-                  listing={listing}
-                  quantity={effectiveQuantity}
-                  selected={listing.id === selectedListingId}
-                  onSelect={() => chooseListing(listing)}
-                />
-              </li>
-            ))
-          )}
+          {listingItems}
         </ul>
         <p className="px-4 pb-2 text-center text-xs text-muted-foreground" aria-live="polite">
           Showing {visible.length} of {eligible.length}
@@ -225,16 +262,7 @@ export function SeatMapExplorer({
         <div className="flex flex-col gap-3 border-t bg-muted/40 p-4">
           {selectedListing && quantity ? (
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
-                  {sectionName(selectedListing.sectionCode)}
-                  {selectedListing.row ? ` · Row ${selectedListing.row}` : ''} · {quantity} ×{' '}
-                  {formatMoney(selectedListing.price, selectedListing.currency)}
-                </p>
-                <p className="text-lg font-bold">
-                  Total {formatMoney(orderTotal(selectedListing.price, quantity), selectedListing.currency)}
-                </p>
-              </div>
+              {selectionSummary}
               {!onSelectionChange && (
                 <Button
                   disabled={!onContinue || continuing}
@@ -254,6 +282,40 @@ export function SeatMapExplorer({
           </p>
         </div>
       </aside>
+
+      <ListingsSheet
+        open={sheetOpen && isMobile && Boolean(activeSection) && Boolean(quantity)}
+        title={activeSection ? sectionName(activeSection) : 'Listings'}
+        subtitle={`${visible.length} ${visible.length === 1 ? 'listing' : 'listings'} for ${ticketsLabel}`}
+        onClose={closeSheet}
+        footer={
+          <div className="flex flex-col gap-3">
+            {selectionSummary ?? (
+              <p className="text-sm text-muted-foreground">Pick a listing to see your total.</p>
+            )}
+            {onSelectionChange ? (
+              <Button className="w-full" disabled={!selectedListing} onClick={closeSheet}>
+                Confirm seats
+              </Button>
+            ) : (
+              <Button
+                className="w-full"
+                disabled={!selectedListing || !onContinue || continuing}
+                title={onContinue ? undefined : 'Preview only'}
+                onClick={() => selectedListing && quantity && onContinue?.(selectedListing, quantity)}
+              >
+                {continuing ? 'Reserving…' : 'Continue'}
+              </Button>
+            )}
+            <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
+              <BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
+              {ALL_IN_PRICING_NOTE}
+            </p>
+          </div>
+        }
+      >
+        <ul className="flex flex-col gap-2">{listingItems}</ul>
+      </ListingsSheet>
     </div>
   )
 }
