@@ -8,6 +8,7 @@ import { getQrphMerchants } from '@/lib/qrph'
 import { getReviews } from '@/lib/reviews'
 import { getAllOrders } from '@/app/actions/orders'
 import { getAllUsers } from '@/app/actions/users'
+import { getAdminRefunds } from '@/app/actions/refunds'
 
 export const metadata = {
   title: 'Admin — Bunnyticket',
@@ -24,13 +25,17 @@ if (!account) {
   return <AdminLogin />
 }
 
-  const [events, orders, submitContent, merchants, reviews, users] = await Promise.all([
+  const [events, orders, submitContent, merchants, reviews, users, refunds] = await Promise.all([
     getAllEvents(),
     getAllOrders(),
     getSubmitContent(),
     getQrphMerchants({ includeInactive: true }),
     getReviews({ includeHidden: true }),
     getAllUsers(),
+    getAdminRefunds().catch((error) => {
+      console.error('Failed to load refund requests', error)
+      return []
+    }),
   ])
   const sp = await searchParams
   const initialTab = sp.tab === 'help_to_buy' ? 'help_to_buy' : 'resale'
@@ -51,6 +56,7 @@ if (!account) {
       account={account}
       events={events}
       orders={orders}
+      refunds={refunds}
       submitContent={submitContent}
       merchants={merchants}
       reviews={reviews}

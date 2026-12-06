@@ -4,6 +4,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { SignInRequired } from '@/components/auth/sign-in-required'
 import { OrdersDashboard } from '@/components/orders/orders-dashboard'
 import { getMyOrders } from '@/app/actions/orders'
+import { getMyRefunds } from '@/app/actions/refunds'
 import { getEventsByType } from '@/lib/events'
 
 export const dynamic = 'force-dynamic'
@@ -28,6 +29,7 @@ const [resaleEvents, htbEvents] = session?.user
         {session?.user ? (
           <OrdersDashboard
   initialOrders={await getMyOrders()}
+  initialRefunds={await getMyRefunds()}
   user={{ name: session.user.name, email: session.user.email }}
   resaleEvents={resaleEvents}
   htbEvents={htbEvents}

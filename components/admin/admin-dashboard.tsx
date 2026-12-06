@@ -15,6 +15,7 @@ import { UsersManager } from '@/components/admin/users-manager'
 import type { AdminUser } from '@/app/actions/users'
 import { deleteEvent, setEventHidden, setEventComingSoon, reorderEvents } from '@/app/actions/events'
 import type { TrackedOrder } from '@/app/actions/orders'
+import type { AdminRefund } from '@/lib/refunds/types'
 import type { AdminAccount } from '@/lib/admin-auth'
 import type { EventWithSchedule, QrphMerchant, Review } from '@/lib/db/schema'
 import type { SubmitContent } from '@/lib/submit-content'
@@ -55,6 +56,7 @@ export function AdminDashboard({
   account,
   events,
   orders,
+  refunds,
   submitContent,
   merchants,
   reviews,
@@ -66,6 +68,7 @@ export function AdminDashboard({
   account: AdminAccount
   events: EventWithSchedule[]
   orders: TrackedOrder[]
+  refunds: AdminRefund[]
   submitContent: SubmitContent
   merchants: QrphMerchant[]
   reviews: Review[]
@@ -210,7 +213,7 @@ export function AdminDashboard({
         </div>
 
         {section === 'orders' ? (
-          <OrdersManager orders={orders} />
+          <OrdersManager orders={orders} refunds={refunds} />
         ) : section === 'submit' ? (
           <SubmitContentForm content={submitContent} />
         ) : section === 'qrph' ? (

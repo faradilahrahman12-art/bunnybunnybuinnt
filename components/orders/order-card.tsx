@@ -21,6 +21,8 @@ import { OrderProgress } from '@/components/orders/order-progress'
 import { pesos } from '@/components/submit/types'
 import { stageIndex } from '@/lib/order-status'
 import type { TrackedOrder } from '@/app/actions/orders'
+import type { CustomerRefund } from '@/lib/refunds/types'
+import { OrderRefundStatus } from '@/components/orders/order-refund-status'
 
 const EDIT_WINDOW_HOURS = 5
 
@@ -39,7 +41,7 @@ function useCountdown(target: number | null) {
   return `${hours}h ${minutes}m`
 }
 
-export function OrderCard({ order }: { order: TrackedOrder }) {
+export function OrderCard({ order, refund = null }: { order: TrackedOrder; refund?: CustomerRefund | null }) {
   const [guideOpen, setGuideOpen] = useState(false)
   const isResale = order.serviceType === 'resale'
   const created = new Date(order.createdAt)
@@ -115,6 +117,8 @@ export function OrderCard({ order }: { order: TrackedOrder }) {
 
       {/* Progress */}
       <OrderProgress status={order.status} />
+
+      {refund && <OrderRefundStatus refund={refund} />}
 
       {hasEdited && (
         <div role="status" className="flex items-center gap-2 rounded-lg border-l-4 border-l-primary bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground">

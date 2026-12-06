@@ -23,6 +23,8 @@ import { CustomerReviewForm } from '@/components/orders/customer-review-form'
 import { ClaimOrderForm } from '@/components/orders/claim-order-form'
 import { SignOutButton } from '@/components/auth/sign-out-button'
 import { getMyOrders, type TrackedOrder } from '@/app/actions/orders'
+import { getMyRefunds } from '@/app/actions/refunds'
+import type { CustomerRefund } from '@/lib/refunds/types'
 import { isActive, isComplete } from '@/lib/order-status'
 
 type MainTab = 'orders' | 'reviews'
@@ -39,18 +41,22 @@ function greeting() {
 import type { EventWithSchedule } from '@/lib/db/schema'
 export function OrdersDashboard({
   initialOrders,
+  initialRefunds = [],
   user,
   resaleEvents,
   htbEvents,
 }: {
   initialOrders: TrackedOrder[]
+  initialRefunds?: CustomerRefund[]
   user: { name: string; email: string }
   resaleEvents: EventWithSchedule[]
   htbEvents: EventWithSchedule[]
 }) {
   const [orders, setOrders] = useState<TrackedOrder[]>(initialOrders)
+  const [refunds, setRefunds] = useState<CustomerRefund[]>(initialRefunds)
   const [refreshedAt, setRefreshedAt] = useState<Date | null>(new Date())
   const [pending, startTransition] = useTransition()
+  const refundByOrder = useMemo(() => new Map(refunds.map((r) => [r.orderReference, r])), [refunds])
 
   const [mainTab, setMainTab] = useState<MainTab>('orders')
   const [query, setQuery] = useState('')
@@ -62,7 +68,9 @@ const [eventSearch, setEventSearch] = useState('')
 
   function load() {
     startTransition(async () => {
-      setOrders(await getMyOrders())
+      const [nextOrders, nextRefunds] = await Promise.all([getMyOrders(), getMyRefunds()])
+      setOrders(nextOrders)
+      setRefunds(nextRefunds)
       setRefreshedAt(new Date())
     })
   }
@@ -367,7 +375,7 @@ const selectableEvents = useMemo(() => {
   ) : (
             <div className="flex flex-col gap-4">
               {filtered.map((order) => (
-                <OrderCard key={order.reference} order={order} />
+                <OrderCard key={order.reference} order={order} refund={refundByOrder.get(order.reference) ?? null} />
               ))}
             </div>
           )}

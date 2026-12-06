@@ -8,7 +8,7 @@ import { readLastLocation, restoreScroll, saveLastLocation } from '@/lib/last-lo
 import { REVIEWS_URL } from '@/lib/links'
 
 const EXIT_MS = 450
-const EXCLUDED_PREFIXES = ['/4dminstotor', '/api']
+const EXCLUDED_PREFIXES = ['/4dminstotor', '/api', '/refund']
 
 type Phase = 'cover' | 'leaving' | 'entered'
 

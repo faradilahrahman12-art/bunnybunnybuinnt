@@ -2,7 +2,10 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { CalendarDays, ExternalLink, Loader2, Mail, Phone, Search } from 'lucide-react'
+import { CalendarDays, ExternalLink, Loader2, Mail, Phone, RotateCcw, Search } from 'lucide-react'
+import { RefundDetails } from '@/components/admin/refund-details'
+import { RefundStatusBadge } from '@/components/admin/refund-status-badge'
+import type { AdminRefund } from '@/lib/refunds/types'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,22 +14,56 @@ import { updateOrderDelivery, updateOrderStatus, type TrackedOrder } from '@/app
 import { ADMIN_STATUS_OPTIONS } from '@/lib/order-status'
 import { pesos } from '@/components/submit/types'
 
-export function OrdersManager({ orders }: { orders: TrackedOrder[] }) {
+type OrderFilter = 'all' | 'refunds'
+
+export function OrdersManager({ orders, refunds = [] }: { orders: TrackedOrder[]; refunds?: AdminRefund[] }) {
   const [list, setList] = useState(orders)
+  const [refundList, setRefundList] = useState(refunds)
+  const [filter, setFilter] = useState<OrderFilter>('all')
+  const [openRefundRef, setOpenRefundRef] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [pendingRef, setPendingRef] = useState<string | null>(null)
   const [, startTransition] = useTransition()
 
+  const latestRefundByOrder = useMemo(() => {
+    const map = new Map<string, AdminRefund>()
+    const sorted = [...refundList].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    for (const refund of sorted) {
+      if (!map.has(refund.orderReference)) map.set(refund.orderReference, refund)
+    }
+    return map
+  }, [refundList])
+
+  const openRefundCount = useMemo(
+    () => [...latestRefundByOrder.values()].filter((r) => r.status === 'refund_requested' || r.status === 'refund_processing').length,
+    [latestRefundByOrder],
+  )
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return list
-    return list.filter(
-      (o) =>
+    const base =
+      filter === 'refunds'
+        ? list
+            .filter((o) => latestRefundByOrder.has(o.reference))
+            .sort((a, b) =>
+              latestRefundByOrder.get(b.reference)!.createdAt.localeCompare(latestRefundByOrder.get(a.reference)!.createdAt),
+            )
+        : list
+    if (!q) return base
+    return base.filter((o) => {
+      const refund = latestRefundByOrder.get(o.reference)
+      return (
         o.reference.toLowerCase().includes(q) ||
         o.eventTitle.toLowerCase().includes(q) ||
-        o.accountEmail.toLowerCase().includes(q),
-    )
-  }, [list, query])
+        o.accountEmail.toLowerCase().includes(q) ||
+        (refund?.reference.toLowerCase().includes(q) ?? false)
+      )
+    })
+  }, [list, query, filter, latestRefundByOrder])
+
+  function replaceRefund(updated: AdminRefund) {
+    setRefundList((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+  }
 
   function changeDelivery(reference: string, actualDeliveryMethod: string | null) {
     setPendingRef(reference)
@@ -70,16 +107,50 @@ export function OrdersManager({ orders }: { orders: TrackedOrder[] }) {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search ref, event, or email…"
+            placeholder="Search ref, refund ID, event, or email…"
             className="pl-9"
           />
         </div>
       </div>
 
+      <div role="tablist" aria-label="Order filter" className="mt-4 flex flex-wrap gap-2">
+        {(
+          [
+            { value: 'all', label: 'All Orders', count: list.length },
+            { value: 'refunds', label: 'Refund Requests', count: openRefundCount },
+          ] as const
+        ).map((tab) => {
+          const active = filter === tab.value
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setFilter(tab.value)}
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                active
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {tab.value === 'refunds' && <RotateCcw className="size-3.5" aria-hidden="true" />}
+              {tab.label}
+              <span
+                className={`rounded-full px-1.5 text-[10px] ${active ? 'bg-primary-foreground/20' : 'bg-muted text-foreground'}`}
+                aria-label={tab.value === 'refunds' ? `${tab.count} open` : `${tab.count} total`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
       <div className="mt-5 space-y-3">
         {filtered.length === 0 && (
           <p className="rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
-            No orders found.
+            {filter === 'refunds' ? 'No refund requests yet.' : 'No orders found.'}
           </p>
         )}
 
@@ -89,6 +160,8 @@ export function OrdersManager({ orders }: { orders: TrackedOrder[] }) {
             timeStyle: 'short',
           })
           const busy = pendingRef === order.reference
+          const refund = latestRefundByOrder.get(order.reference)
+          const refundOpen = refund && (openRefundRef === order.reference || filter === 'refunds')
           return (
             <div key={order.reference} className="rounded-xl border border-border bg-card p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -99,6 +172,7 @@ export function OrdersManager({ orders }: { orders: TrackedOrder[] }) {
                       {order.serviceType === 'resale' ? 'Resale' : 'Help to Buy'}
                     </span>
                     <span className="text-xs text-muted-foreground">{created}</span>
+                    {refund && <RefundStatusBadge status={refund.status} />}
                   </div>
                   <p className="mt-1 truncate text-sm font-semibold">{order.eventTitle}</p>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -188,6 +262,19 @@ export function OrdersManager({ orders }: { orders: TrackedOrder[] }) {
                 })}
                 {busy && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
               </div>
+
+              {refund && filter !== 'refunds' && (
+                <button
+                  type="button"
+                  aria-expanded={Boolean(refundOpen)}
+                  onClick={() => setOpenRefundRef(refundOpen ? null : order.reference)}
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  {refundOpen ? 'Hide refund details' : `View refund ${refund.reference}`}
+                </button>
+              )}
+              {refund && refundOpen && <RefundDetails key={refund.id} refund={refund} onUpdated={replaceRefund} />}
             </div>
           )
         })}
