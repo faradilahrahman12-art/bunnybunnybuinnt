@@ -51,6 +51,7 @@ export type AdminRefund = {
   currency: string
   accountNumber: string
   accountName: string
+  bankName: string | null
   proofOfPayment: RefundFileRef | null
   proofOfRefund: RefundFileRef | null
   status: string

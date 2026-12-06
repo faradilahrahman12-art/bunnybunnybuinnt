@@ -43,6 +43,7 @@ type AdminRow = {
   currency: string
   account_number: string
   account_name: string
+  bank_name: string | null
   pf_id: string | null
   pf_name: string | null
   pf_mime: string | null
@@ -63,7 +64,7 @@ export async function selectAdminRefunds(refundId?: number): Promise<AdminRefund
   const { rows } = await pool.query<AdminRow>(
     `SELECT r.id, r.reference, o.reference AS order_reference, o.event_title, o.holder_name, o.account_email,
             u.name AS user_name, u.email AS user_email, o.amount_sent, o.total_amount,
-            r.amount, r.currency, r.account_number, r.account_name,
+            r.amount, r.currency, r.account_number, r.account_name, r.bank_name,
             pf.public_id AS pf_id, pf.file_name AS pf_name, pf.mime_type AS pf_mime,
             rf.public_id AS rf_id, rf.file_name AS rf_name, rf.mime_type AS rf_mime,
             r.status, r.admin_notes, r.customer_message, r.verification_method,
@@ -110,6 +111,7 @@ export async function selectAdminRefunds(refundId?: number): Promise<AdminRefund
     currency: r.currency,
     accountNumber: r.account_number,
     accountName: r.account_name,
+    bankName: r.bank_name,
     proofOfPayment: r.pf_id ? { id: r.pf_id, name: r.pf_name ?? 'proof', mimeType: r.pf_mime ?? '' } : null,
     proofOfRefund: r.rf_id ? { id: r.rf_id, name: r.rf_name ?? 'proof', mimeType: r.rf_mime ?? '' } : null,
     status: r.status,

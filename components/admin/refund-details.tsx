@@ -97,6 +97,7 @@ export function RefundDetails({ refund, onUpdated }: { refund: AdminRefund; onUp
           value={refund.originalAmount !== null ? formatRefundMoney(refund.originalAmount, refund.currency) : '—'}
         />
         <Detail label="Requested Refund Amount" value={formatRefundMoney(refund.amount, refund.currency)} />
+        <Detail label="Bank Name" value={refund.bankName ?? '—'} />
         <Detail label="Account Number" value={refund.accountNumber} mono />
         <Detail label="Account Name" value={refund.accountName} />
         <Detail label="Submitted" value={formatDate(refund.createdAt)} />

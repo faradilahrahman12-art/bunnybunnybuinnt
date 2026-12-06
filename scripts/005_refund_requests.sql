@@ -75,3 +75,6 @@ CREATE TABLE IF NOT EXISTS refund_rate_limits (
   window_start timestamptz NOT NULL DEFAULT now(),
   hits integer NOT NULL DEFAULT 0
 );
+
+-- Added later: bank or e-wallet name for the refund destination.
+ALTER TABLE refund_requests ADD COLUMN IF NOT EXISTS bank_name text;

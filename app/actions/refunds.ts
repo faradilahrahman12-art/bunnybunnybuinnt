@@ -181,6 +181,7 @@ export type SubmitRefundInput = {
   token: string
   proofFileId: string
   amount: string
+  bankName: string
   accountNumber: string
   accountName: string
   confirmed: boolean
@@ -198,6 +199,11 @@ export async function submitRefundRequest(
   const accountName = String(input.accountName ?? '').trim().replace(/\s+/g, ' ')
   if (accountName.length < 2 || accountName.length > 100 || !/^[\p{L}\p{M} .,'-]+$/u.test(accountName)) {
     return { error: 'Enter the account name exactly as registered (letters only).', field: 'accountName' }
+  }
+
+  const bankName = String(input.bankName ?? '').trim().replace(/\s+/g, ' ')
+  if (bankName.length < 2 || bankName.length > 80 || !/^[\p{L}\p{M}\p{N} .,&'()-]+$/u.test(bankName)) {
+    return { error: 'Enter your bank or e-wallet name, e.g. BDO or GCash.', field: 'bankName' }
   }
 
   const accountNumber = String(input.accountNumber ?? '').replace(/[\s-]/g, '')
@@ -275,11 +281,11 @@ export async function submitRefundRequest(
       const { rows } = await client.query<{ id: number; reference: string; created_at: Date }>(
         `INSERT INTO refund_requests
            (reference, order_id, customer_id, amount, currency, account_number, account_name,
-            proof_payment_file_id, verification_method)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            proof_payment_file_id, verification_method, bank_name)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          ON CONFLICT (reference) DO NOTHING
          RETURNING id, reference, created_at`,
-        [makeRefundReference(), order.id, order.user_id, amount, ORDER_CURRENCY, accountNumber, accountName, fileRows[0].id, verification.method],
+        [makeRefundReference(), order.id, order.user_id, amount, ORDER_CURRENCY, accountNumber, accountName, fileRows[0].id, verification.method, bankName],
       )
       inserted = rows[0]
     }

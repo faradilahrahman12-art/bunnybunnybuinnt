@@ -15,7 +15,7 @@ type Verify =
   | { step: 'code'; challenge: string; maskedEmail: string }
   | { step: 'verified'; token: string; order: VerifiedRefundOrder }
 
-type Field = 'orderId' | 'code' | 'amount' | 'accountNumber' | 'accountName' | 'proof' | 'confirm' | 'form'
+type Field = 'orderId' | 'code' | 'amount' | 'bankName' | 'accountNumber' | 'accountName' | 'proof' | 'confirm' | 'form'
 
 const inputClass =
   'h-12 w-full min-w-0 rounded-xl border border-input bg-card px-3.5 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/15'
@@ -41,6 +41,7 @@ export function RefundForm({ onSubmitted }: { onSubmitted: (refund: SubmittedRef
   const [invalidOpen, setInvalidOpen] = useState(false)
 
   const [amount, setAmount] = useState('')
+  const [bankName, setBankName] = useState('')
   const [accountNumber, setAccountNumber] = useState('')
   const [accountName, setAccountName] = useState('')
   const [proof, setProof] = useState<File | null>(null)
@@ -126,6 +127,9 @@ export function RefundForm({ onSubmitted }: { onSubmitted: (refund: SubmittedRef
     } else if (verified && amountValue > verified.order.refundableAmount) {
       next.amount = `The maximum refundable amount is ${formatRefundMoney(verified.order.refundableAmount, verified.order.currency)}.`
     }
+    if (!/^[\p{L}\p{M}\p{N} .,&'()-]{2,80}$/u.test(bankName.trim())) {
+      next.bankName = 'Enter your bank or e-wallet name, e.g. BDO or GCash.'
+    }
     if (!/^[A-Za-z0-9]{4,34}$/.test(accountNumber.replace(/[\s-]/g, ''))) {
       next.accountNumber = 'Enter a valid account number (digits or letters only).'
     }
@@ -149,6 +153,7 @@ export function RefundForm({ onSubmitted }: { onSubmitted: (refund: SubmittedRef
         token: verified.token,
         proofFileId,
         amount,
+        bankName,
         accountNumber,
         accountName,
         confirmed,
@@ -328,6 +333,24 @@ export function RefundForm({ onSubmitted }: { onSubmitted: (refund: SubmittedRef
             />
           </div>
           <FieldError id="refund-amount-error" message={errors.amount} />
+        </div>
+
+        {/* Bank name */}
+        <div className="flex flex-col gap-2">
+          <label htmlFor="refund-bank-name" className="text-sm font-semibold text-foreground">
+            Bank Name
+          </label>
+          <input
+            id="refund-bank-name"
+            value={bankName}
+            onChange={(event) => setBankName(event.target.value.slice(0, 80))}
+            placeholder="e.g. BDO, BPI, GCash, Maya"
+            autoComplete="off"
+            aria-invalid={Boolean(errors.bankName)}
+            aria-describedby={errors.bankName ? 'refund-bank-name-error' : undefined}
+            className={inputClass}
+          />
+          <FieldError id="refund-bank-name-error" message={errors.bankName} />
         </div>
 
         {/* Account number */}
