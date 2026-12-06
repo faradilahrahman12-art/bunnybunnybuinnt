@@ -34,7 +34,11 @@ export function ListingCard({ listing, selected, onSelect, quantity }: Props) {
         <p className="text-xs text-muted-foreground">{listing.available} available</p>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Users className="size-3.5 text-primary" aria-hidden="true" />
-          {listing.seatedTogether ? `${quantity} tickets together` : `${quantity} tickets`}
+          {quantity === 1
+            ? '1 ticket'
+            : listing.seatedTogether
+              ? `${quantity} tickets together`
+              : `${quantity} tickets`}
         </p>
         {listing.viewNote && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
