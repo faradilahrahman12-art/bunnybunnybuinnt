@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import Link from 'next/link'
-import { CalendarDays, ExternalLink, Loader2, Mail, Phone, RotateCcw, Search } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronUp, Loader2, Mail, Phone, RotateCcw, Search } from 'lucide-react'
+import { OrderFullDetails } from '@/components/admin/order-full-details'
 import { RefundDetails } from '@/components/admin/refund-details'
 import { RefundStatusBadge } from '@/components/admin/refund-status-badge'
 import type { AdminRefund } from '@/lib/refunds/types'
@@ -21,6 +21,7 @@ export function OrdersManager({ orders, refunds = [] }: { orders: TrackedOrder[]
   const [refundList, setRefundList] = useState(refunds)
   const [filter, setFilter] = useState<OrderFilter>('all')
   const [openRefundRef, setOpenRefundRef] = useState<string | null>(null)
+  const [openDetails, setOpenDetails] = useState<Set<string>>(() => new Set())
   const [query, setQuery] = useState('')
   const [pendingRef, setPendingRef] = useState<string | null>(null)
   const [, startTransition] = useTransition()
@@ -56,10 +57,23 @@ export function OrdersManager({ orders, refunds = [] }: { orders: TrackedOrder[]
         o.reference.toLowerCase().includes(q) ||
         o.eventTitle.toLowerCase().includes(q) ||
         o.accountEmail.toLowerCase().includes(q) ||
+        o.holderName.toLowerCase().includes(q) ||
+        o.contactNumber.toLowerCase().includes(q) ||
+        (o.paymentReference?.toLowerCase().includes(q) ?? false) ||
+        (o.telegram?.toLowerCase().includes(q) ?? false) ||
         (refund?.reference.toLowerCase().includes(q) ?? false)
       )
     })
   }, [list, query, filter, latestRefundByOrder])
+
+  function toggleDetails(reference: string) {
+    setOpenDetails((prev) => {
+      const next = new Set(prev)
+      if (next.has(reference)) next.delete(reference)
+      else next.add(reference)
+      return next
+    })
+  }
 
   function replaceRefund(updated: AdminRefund) {
     setRefundList((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
@@ -107,7 +121,7 @@ export function OrdersManager({ orders, refunds = [] }: { orders: TrackedOrder[]
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search ref, refund ID, event, or email…"
+            placeholder="Search ref, name, email, phone, payment ref…"
             className="pl-9"
           />
         </div>
@@ -162,6 +176,7 @@ export function OrdersManager({ orders, refunds = [] }: { orders: TrackedOrder[]
           const busy = pendingRef === order.reference
           const refund = latestRefundByOrder.get(order.reference)
           const refundOpen = refund && (openRefundRef === order.reference || filter === 'refunds')
+          const detailsOpen = openDetails.has(order.reference)
           return (
             <div key={order.reference} className="rounded-xl border border-border bg-card p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -200,13 +215,16 @@ export function OrdersManager({ orders, refunds = [] }: { orders: TrackedOrder[]
                     variant="ghost"
                     size="sm"
                     className="mt-1 gap-1 text-xs"
-                    render={<Link href={`/track?ref=${order.reference}`} target="_blank" />}
+                    aria-expanded={detailsOpen}
+                    onClick={() => toggleDetails(order.reference)}
                   >
-                    <ExternalLink className="size-3" />
-                    Details
+                    {detailsOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                    {detailsOpen ? 'Hide details' : 'View all details'}
                   </Button>
                 </div>
               </div>
+
+              {detailsOpen && <OrderFullDetails order={order} />}
 
               <div className="mt-4">
                 <OrderProgress status={order.status} />

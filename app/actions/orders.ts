@@ -719,3 +719,22 @@ export async function updateOrderDelivery(reference: string, actualDeliveryMetho
   return { success: true }
 }
 
+
+// Admin: reveal a help-to-buy account password on demand instead of shipping it with the order list.
+export async function revealOrderPassword(reference: string): Promise<{ password?: string; error?: string }> {
+  if (!(await isAdmin())) return { error: 'Unauthorized' }
+
+  const ref = reference.trim().toUpperCase()
+  if (!ref) return { error: 'Missing order reference.' }
+
+  await ensureOrdersTable()
+
+  const rows = await db
+    .select({ accountPassword: orders.accountPassword })
+    .from(orders)
+    .where(eq(orders.reference, ref))
+    .limit(1)
+
+  if (!rows[0]) return { error: 'Order not found.' }
+  return { password: rows[0].accountPassword ?? '' }
+}
