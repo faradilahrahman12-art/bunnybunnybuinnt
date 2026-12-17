@@ -5,6 +5,7 @@ import { CalendarDays, Copy, CreditCard, Eye, EyeOff, Loader2, Lock, User } from
 import { toast } from 'sonner'
 import { revealOrderPassword, type TrackedOrder } from '@/app/actions/orders'
 import { pesos } from '@/components/submit/types'
+import { serviceTypeLabel } from '@/lib/service-type'
 
 const DELIVERY_LABELS: Record<string, string> = {
   flexible: 'Flexible',
@@ -43,7 +44,7 @@ export function OrderFullDetails({ order }: { order: TrackedOrder }) {
       <Section icon={<CalendarDays className="size-4 text-primary" aria-hidden="true" />} title="Event & Tickets">
         <Row label="Event" value={order.eventTitle} />
         {order.eventId !== null && <Row label="Event ID" value={String(order.eventId)} />}
-        <Row label="Service" value={isResale ? 'Resale' : 'Help to Buy'} />
+        <Row label="Service" value={serviceTypeLabel(order.serviceType)} />
         {order.serviceTier && (
           <Row label="Service option" value={order.serviceTier === 'premium_bots' ? 'Premium Service (Bots)' : 'Manual Service'} />
         )}

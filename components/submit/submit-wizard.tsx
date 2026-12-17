@@ -36,6 +36,7 @@ function holdSelection(hold: HoldSummary): Pick<SubmitFormState, 'selectedDates'
 }
 import { SeatHoldBanner, useHoldExpired } from './seat-hold-banner'
 import { readDraft, removeDraft, writeDraft } from '@/lib/draft-storage'
+import { serviceTypeLabel } from '@/lib/service-type'
 
 function isEmail(v: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
@@ -423,7 +424,10 @@ export function SubmitWizard({
   if (done) {
     const firstDate = form.selectedDates[0] ?? 'Selected date'
     const firstTier = form.sections[firstDate]?.priority ?? 'General sale'
-    const serviceLabel = form.serviceTier === 'premium_bots' ? 'Premium Service' : form.serviceTier === 'manual' ? 'Manual Service' : 'Express Pass'
+    const serviceTypeName = serviceTypeLabel(event.type)
+    const serviceTierName =
+      form.serviceTier === 'premium_bots' ? 'Premium Service (Bots)' : form.serviceTier === 'manual' ? 'Manual Service' : null
+    const serviceLabel = serviceTierName ? `${serviceTypeName} · ${serviceTierName}` : serviceTypeName
 
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-5 text-center sm:py-8">

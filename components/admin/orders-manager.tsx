@@ -13,6 +13,7 @@ import { OrderProgress } from '@/components/orders/order-progress'
 import { updateOrderDelivery, updateOrderStatus, type TrackedOrder } from '@/app/actions/orders'
 import { ADMIN_STATUS_OPTIONS } from '@/lib/order-status'
 import { pesos } from '@/components/submit/types'
+import { serviceTypeLabel } from '@/lib/service-type'
 
 type OrderFilter = 'all' | 'refunds'
 
@@ -184,7 +185,7 @@ export function OrdersManager({ orders, refunds = [] }: { orders: TrackedOrder[]
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-bold text-primary">{order.reference}</span>
                     <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      {order.serviceType === 'resale' ? 'Resale' : 'Help to Buy'}
+                      {serviceTypeLabel(order.serviceType)}
                     </span>
                     <span className="text-xs text-muted-foreground">{created}</span>
                     {refund && <RefundStatusBadge status={refund.status} />}

@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { getOrderByReference, type TrackedOrder } from '@/app/actions/orders'
 import { pesos } from '@/components/submit/types'
 import { OrderProgress } from '@/components/orders/order-progress'
+import { serviceTypeLabel } from '@/lib/service-type'
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   pending: { label: 'Pending verification', className: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' },
@@ -130,7 +131,7 @@ function OrderDetails({ order }: { order: TrackedOrder }) {
 
       <Section icon={<CalendarDays className="size-4 text-primary" />} title="Event & Tickets">
         <Row label="Event" value={order.eventTitle} />
-        <Row label="Service" value={isResale ? 'Resale' : 'Help to Buy'} />
+        <Row label="Service" value={serviceTypeLabel(order.serviceType)} />
         {order.serviceTier && (
           <Row
             label="Service option"

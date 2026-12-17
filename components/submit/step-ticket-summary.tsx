@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { BadgeCheck, CalendarDays, Eye, LockOpen, MapPin, Repeat, ShieldCheck, Sparkles, Ticket, Timer, Users } from 'lucide-react'
+import { Activity, BadgeCheck, CalendarDays, Eye, Headset, LockOpen, MapPin, Repeat, ShieldCheck, Sparkles, Ticket, Timer, Users } from 'lucide-react'
+import { serviceTypeLabel } from '@/lib/service-type'
 import { Button } from '@/components/ui/button'
 import type { EventWithSchedule } from '@/lib/db/schema'
 import type { HoldSummary } from '@/lib/seat-map/inventory'
@@ -111,11 +112,19 @@ export function StepTicketSummary({
         }
       })
 
+  const isHelpToBuy = event.type === 'help_to_buy'
+
   const highlights = [
     listing?.seatedTogether && hold && hold.quantity > 1
       ? { icon: Users, title: 'Seated together', note: `${hold.quantity} seats side by side` }
       : null,
-    { icon: Eye, title: listing?.viewNote || 'Clear view', note: 'Checked view of the stage' },
+    isHelpToBuy
+      ? {
+          icon: Eye,
+          title: 'Preferred Section',
+          note: 'Ticket allocation is subject to availability during official ticket selling.',
+        }
+      : { icon: Eye, title: listing?.viewNote || 'Clear view', note: 'Checked view of the stage' },
     form.deliveryOption ? { icon: Ticket, ...DELIVERY_HIGHLIGHTS[form.deliveryOption] } : null,
     listing?.featured ? { icon: Sparkles, title: 'Popular pick', note: 'One of the most-viewed sections' } : null,
   ].filter((h): h is { icon: typeof Eye; title: string; note: string } => h !== null)
@@ -176,7 +185,7 @@ export function StepTicketSummary({
 
           <span className="inline-flex w-fit items-center gap-1.5 rounded-md bg-primary/15 px-2 py-1 text-xs font-semibold text-primary">
             <BadgeCheck className="size-3.5" aria-hidden="true" />
-            Verified resale ticket
+            {isHelpToBuy ? 'Help to Buy Service' : 'Verified resale ticket'}
           </span>
 
           <ul className="flex flex-col gap-3 border-t border-border pt-4">
@@ -218,13 +227,17 @@ export function StepTicketSummary({
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="flex items-center justify-center gap-1.5 rounded-lg bg-primary/15 px-3 py-2 text-xs font-semibold text-primary">
               <Sparkles className="size-3.5" aria-hidden="true" />
-              These tickets are almost yours!
+              {isHelpToBuy ? "You're one step closer to your dream concert!" : 'These tickets are almost yours!'}
             </p>
             <h3 className="mt-4 text-sm font-bold">Order summary</h3>
             <dl className="mt-2 flex flex-col gap-1.5 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">Service</dt>
+                <dd className="text-right">{serviceTypeLabel(event.type)}</dd>
+              </div>
               {lines.map((line) => (
                 <div key={line.key} className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Ticket price</dt>
+                  <dt className="text-muted-foreground">{isHelpToBuy ? 'HTB Price' : 'Ticket price'}</dt>
                   <dd className="tabular-nums">
                     {line.quantity} × {line.unitPrice !== null ? formatMoney(line.unitPrice, currency) : '—'}
                   </dd>
@@ -237,22 +250,47 @@ export function StepTicketSummary({
             </dl>
           </div>
 
-          <div className="flex items-start gap-3 px-1">
-            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-semibold">100% order guarantee</p>
-              <p className="text-xs text-muted-foreground">We back every order so you can buy with confidence.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 px-1">
-            <Repeat className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-semibold">Resell anytime</p>
-              <p className="text-xs text-muted-foreground">
-                {"Can't make it to the show? You can resell your tickets with BunnyTicket."}
-              </p>
-            </div>
-          </div>
+          {isHelpToBuy ? (
+            <>
+              <div className="flex items-start gap-3 px-1">
+                <Headset className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold">Dedicated Ticket Assistance</p>
+                  <p className="text-xs text-muted-foreground">
+                    Our team will assist in securing your preferred tickets during the official ticket selling.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 px-1">
+                <Activity className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold">Real-Time Order Updates</p>
+                  <p className="text-xs text-muted-foreground">
+                    Track your ticket securing progress directly through your BunnyTicket dashboard.
+                  </p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-start gap-3 px-1">
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold">100% order guarantee</p>
+                  <p className="text-xs text-muted-foreground">We back every order so you can buy with confidence.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 px-1">
+                <Repeat className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold">Resell anytime</p>
+                  <p className="text-xs text-muted-foreground">
+                    {"Can't make it to the show? You can resell your tickets with BunnyTicket."}
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
         </aside>
       </div>
     </div>

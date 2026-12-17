@@ -23,6 +23,7 @@ import { stageIndex } from '@/lib/order-status'
 import type { TrackedOrder } from '@/app/actions/orders'
 import type { CustomerRefund } from '@/lib/refunds/types'
 import { OrderRefundStatus } from '@/components/orders/order-refund-status'
+import { serviceTypeLabel } from '@/lib/service-type'
 
 const EDIT_WINDOW_HOURS = 5
 
@@ -83,7 +84,7 @@ export function OrderCard({ order, refund = null }: { order: TrackedOrder; refun
               }`}
             >
               {isResale ? <Sparkles className="size-3" /> : <Zap className="size-3" />}
-              {isResale ? 'Resale' : 'Help to Buy'}
+              {serviceTypeLabel(order.serviceType)}
             </span>
             <span className="font-mono text-[11px] text-muted-foreground">{order.reference}</span>
             <span className="text-[11px] text-muted-foreground">· {createdLabel}</span>

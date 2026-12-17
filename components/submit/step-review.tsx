@@ -2,6 +2,7 @@
 
 import { CalendarDays, CreditCard, Lock, ShieldCheck, User } from 'lucide-react'
 import { computeTotal, isNolKorea, pesos, type StepProps } from './types'
+import { serviceTypeLabel } from '@/lib/service-type'
 
 const SERVICE_TIER_LABEL: Record<string, string> = {
   manual: 'Manual Service',
@@ -24,7 +25,7 @@ export function StepReview({ event, form, content }: StepProps) {
 
       <Section icon={<CalendarDays className="size-4 text-primary" />} title="Event & Tickets">
         <Row label="Event" value={event.title} />
-        <Row label="Service" value={event.type === 'resale' ? 'Resale' : 'Help to Buy'} />
+        <Row label="Service" value={serviceTypeLabel(event.type)} />
         {isNolKorea(event) && form.serviceTier && (
           <Row label="Service option" value={SERVICE_TIER_LABEL[form.serviceTier] ?? form.serviceTier} />
         )}
